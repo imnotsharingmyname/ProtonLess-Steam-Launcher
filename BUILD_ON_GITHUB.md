@@ -36,7 +36,7 @@ This code includes the original NotProton license and attribution. Check the lic
 4. Download **ProtonLess-Steam-macOS-Apple-Silicon**, then extract the artifact to get **ProtonLess-Steam.zip**.
 5. Extract the inner ZIP to get **ProtonLess Steam.app**. Move the app to `/Applications` if desired.
 
-GitHub builds must have network access to install `mingw-w64`, `bison`, `flex` and retrieve the pinned Dobby source, Wine components, and Swift package dependencies. Compilation can fail due to changes in third-party dependencies or runner images; check the workflow log if it does.
+GitHub builds must have network access to install `mingw-w64`, `autoconf`, `bison`, `flex` and retrieve the pinned Dobby source, Wine 11.23, Proton components, and Swift package dependencies. To build locally against a hash-verified CrossOver Wine 11.23 source archive, set `WINE_ARCHIVE=/path/to/crossover-sources.tar.gz WINE_SRC="$PWD/scratch/wine-crossover-11.23"` when running `make bridge`. Compilation can fail due to changes in third-party dependencies or runner images; check the workflow log if it does.
 
 ### Requirements
 

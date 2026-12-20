@@ -7,9 +7,9 @@
 # and the steam.exe shim are built in a wine source tree and staged into the bridge
 # unsigned.
 #
-# The base is stock Wine 11.15, the version the CrossOver runtime is built from
-# (wine-11.15-8895-g32f409fef6a). ntdll from a different vintage speaks a different
-# server protocol and the shipped loader refuses to boot it.
+# The base is stock Wine 11.23, pinned to the upstream release commit below. ntdll
+# from a different vintage speaks a different server protocol and the shipped loader
+# may refuse to boot it.
 #
 # A unix half loads into the wine loader's own process and has to match its arch. The
 # rosetta loader is x86_64, which on an Apple Silicon host needs the cross configure
@@ -21,11 +21,13 @@ here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/.." && pwd)"
 
 WINE_URL="${WINE_URL:-https://gitlab.winehq.org/wine/wine.git}"
-WINE_TAG="${WINE_TAG:-wine-11.15}"
+WINE_TAG="${WINE_TAG:-wine-11.23}"
 # A shallow clone of a mutable tag records nothing about what it resolved to, so a
 # tag moved upstream would change what gets built here with no signal.
-WINE_COMMIT="${WINE_COMMIT:-2df1ee28039cf84776eb1421ed90bd154cebb65f}"
+WINE_COMMIT="${WINE_COMMIT:-6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987}"
 WINE_SRC="${WINE_SRC:-$repo/scratch/wine}"
+WINE_ARCHIVE="${WINE_ARCHIVE:-}"
+WINE_ARCHIVE_SHA256="${WINE_ARCHIVE_SHA256:-e8e51bce8889cecb1a9eba65e51bb7d76f592160a656a9d6b1a29a3299128bf9}"
 WINE_BUILD="${WINE_BUILD:-$repo/scratch/wine-build-dual}"
 # i386 is built because a 32 bit game needs the i386 PE halves. freetype and X are
 # off because nothing built here uses either.
@@ -41,36 +43,60 @@ PATH="/opt/homebrew/bin:/opt/homebrew/opt/bison/bin:/opt/homebrew/opt/autoconf/b
 export PATH
 
 missing=""
-for tool in git make bison flex i686-w64-mingw32-gcc x86_64-w64-mingw32-gcc; do
+for tool in git make autoconf bison flex i686-w64-mingw32-gcc x86_64-w64-mingw32-gcc; do
     command -v "$tool" >/dev/null 2>&1 || missing="$missing $tool"
 done
 if [ -n "$missing" ]; then
     echo "==> missing tools:$missing" >&2
-    echo "    brew install mingw-w64 bison flex" >&2
+    echo "    brew install mingw-w64 autoconf bison flex" >&2
     exit 1
 fi
 
-if [ ! -d "$WINE_SRC/.git" ]; then
+if [ -n "$WINE_ARCHIVE" ]; then
+    actual_archive_sha="$(shasum -a 256 "$WINE_ARCHIVE" | awk '{print $1}')"
+    if [ "$actual_archive_sha" != "$WINE_ARCHIVE_SHA256" ]; then
+        echo "==> source archive hash mismatch: $actual_archive_sha" >&2
+        exit 1
+    fi
+    marker="$WINE_SRC/.notproton-source-archive-sha256"
+    if [ ! -f "$WINE_SRC/VERSION" ]; then
+        mkdir -p "$WINE_SRC"
+        tar -xzf "$WINE_ARCHIVE" -C "$WINE_SRC" --strip-components=2 sources/wine
+        printf '%s\n' "$WINE_ARCHIVE_SHA256" > "$marker"
+    elif [ ! -f "$marker" ] || [ "$(cat "$marker")" != "$WINE_ARCHIVE_SHA256" ]; then
+        echo "==> $WINE_SRC was not extracted from this pinned source archive" >&2
+        echo "    Choose an empty WINE_SRC directory and retry." >&2
+        exit 1
+    fi
+    version="$(sed -n 's/^Wine version //p' "$WINE_SRC/VERSION")"
+    if [ "$version" != "11.23" ]; then
+        echo "==> source archive contains Wine $version, expected 11.23" >&2
+        exit 1
+    fi
+    echo "==> source tree from hash-pinned CrossOver archive (Wine $version)"
+elif [ ! -d "$WINE_SRC/.git" ]; then
     echo "==> cloning $WINE_TAG into $WINE_SRC"
     git clone --depth 1 --branch "$WINE_TAG" "$WINE_URL" "$WINE_SRC"
 else
     echo "==> source tree present, leaving it alone: $WINE_SRC"
 fi
 
-head="$(git -C "$WINE_SRC" rev-parse HEAD)"
-if [ "$head" != "$WINE_COMMIT" ]; then
-    echo "==> $WINE_SRC is at $head, not the pinned $WINE_COMMIT" >&2
-    echo "    Either $WINE_TAG has moved upstream or this tree came from elsewhere." >&2
-    echo "    Set WINE_COMMIT to adopt it, once the loader is known to boot its ntdll." >&2
-    exit 1
+if [ -z "$WINE_ARCHIVE" ]; then
+    head="$(git -C "$WINE_SRC" rev-parse HEAD)"
+    if [ "$head" != "$WINE_COMMIT" ]; then
+        echo "==> $WINE_SRC is at $head, not the pinned $WINE_COMMIT" >&2
+        echo "    Either $WINE_TAG has moved upstream or this tree came from elsewhere." >&2
+        echo "    Set WINE_COMMIT to adopt it, once the loader is known to boot its ntdll." >&2
+        exit 1
+    fi
+    echo "==> source tree at pinned $WINE_COMMIT"
 fi
-echo "==> source tree at pinned $WINE_COMMIT"
 
 if grep -q 'WINE_CONFIG_MAKEFILE(dlls/lsteamclient)' "$WINE_SRC/configure.ac"; then
     echo "==> components already registered with configure"
 else
     echo "==> registering dlls/lsteamclient and programs/steam.exe with configure"
-    ( cd "$WINE_SRC" && git apply "$here/register-components.diff" )
+    ( cd "$WINE_SRC" && patch -p1 -i "$here/register-components.diff" && autoconf )
 fi
 
 "$repo/lsteamclient/fetch.sh"

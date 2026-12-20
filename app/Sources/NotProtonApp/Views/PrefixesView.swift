@@ -158,6 +158,29 @@ struct PrefixesView: View {
         .disabled(model.selectedPrefix == nil || model.isBusy)
         .help("Run a program or open a Wine tool in the selected prefix.")
 
+        Menu("Advanced Settings") {
+            if let config = model.bottleConfigURL {
+                Text(config.lastPathComponent)
+                    .foregroundStyle(.secondary)
+                Picker(
+                    "Emulation",
+                    selection: Binding(
+                        get: { model.emulation },
+                        set: { model.setEmulation($0) }
+                    )
+                ) {
+                    ForEach(BottleEmulation.allCases) { option in
+                        Text(option.title).tag(option)
+                    }
+                }
+                .help("Choose the x86 to arm64 emulator recorded in cxbottle.conf.")
+                Button("Choose another cxbottle.conf…") { model.chooseBottleConfig() }
+            } else {
+                Button("Choose cxbottle.conf…") { model.chooseBottleConfig() }
+            }
+        }
+        .help("Advanced bottle settings.")
+
         Button("Reveal in Finder", systemImage: "folder") {
             if let prefix = model.selectedPrefix { model.reveal(prefix) }
         }

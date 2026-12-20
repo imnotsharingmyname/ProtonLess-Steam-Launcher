@@ -102,10 +102,14 @@ enum PrefixTools {
     }
 
     static func environment(
-        prefix: WinePrefix, runner: URL, flavor: CompatTool.Flavor = .fex
+        prefix: WinePrefix,
+        runner: URL,
+        flavor: CompatTool.Flavor = .fex,
+        bottleConfig: URL? = BottleConfiguration.url
     ) -> [String: String] {
         let root = runner.path(percentEncoded: false)
         var environment = ProcessInfo.processInfo.environment
+        environment.merge(BottleConfiguration.environment(at: bottleConfig)) { _, bottleValue in bottleValue }
         environment["CX_ROOT"] = root
         environment["CX_HOME"] = SupportPaths.applicationSupport
             .appending(path: "CrossOver").path(percentEncoded: false)
@@ -115,7 +119,10 @@ enum PrefixTools {
         environment["WINEDLLPATH"] = "\(root)/lib/wine/x86_64-windows:"
             + wine.unixDir.path(percentEncoded: false)
         environment["WINEPREFIX"] = prefix.pfx.path(percentEncoded: false)
-        environment["WINEMSYNC"] = syncBackend(prefix: prefix)
+        let syncMarker = prefix.root.appending(path: "notproton-msync")
+        environment["WINEMSYNC"] = FileManager.default.fileExists(
+            atPath: syncMarker.path(percentEncoded: false)
+        ) ? syncBackend(prefix: prefix) : (environment["WINEMSYNC"] ?? "0")
         environment["PATH"] = "\(root)/bin:" + (environment["PATH"] ?? "/usr/bin:/bin")
         return environment
     }

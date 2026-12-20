@@ -252,6 +252,15 @@ enum NtdllPatcher {
                 imageBase: 0x1_8000_0000
             ),
         ],
+        "27.0.0.41428": [
+            NtdllPatch(arch: .x86_64Windows, payloadResource: "detour2-preview-20261211", payloadSHA256: "9fec26cf108cdce89db3b34c09bf70c9c2b30f8b75bb8d00f84e37df3a524a1f", caveRVA: 0xb5000, payloadRVA: 0xb5000, hooks: [NtdllHook(rva: 0x34b89, stolen: [0x48,0x8b,0x84,0x24,0x10,0x01,0x00,0x00])], caveSize: 0x1000, cavePad: 0x00, machine: 0x8664, magic: 0x20b, imageBase: 0x1_8000_0000, placement: .section),
+            NtdllPatch(arch: .i386Windows, payloadResource: "detour32-preview-20261211", payloadSHA256: "f5f680abec583eb4b70c4ca9ba66aa5676a4252e46226127a5f12c80c837ba6d", caveRVA: 0x6b4e5, payloadRVA: 0x6b4f0, hooks: [NtdllHook(rva: 0x2f07d, stolen: [0x8b,0x45,0x14,0xa8,0x02])], caveSize: 2843, cavePad: 0xcc, machine: 0x14c, magic: 0x10b, imageBase: 0x1000_0000),
+        ],
+        "27.0.0.41428-fex": [
+            NtdllPatch(arch: .x86_64Windows, payloadResource: "detour2-preview-20261211", payloadSHA256: "9fec26cf108cdce89db3b34c09bf70c9c2b30f8b75bb8d00f84e37df3a524a1f", caveRVA: 0xb5000, payloadRVA: 0xb5000, hooks: [NtdllHook(rva: 0x34b89, stolen: [0x48,0x8b,0x84,0x24,0x10,0x01,0x00,0x00])], caveSize: 0x1000, cavePad: 0x00, machine: 0x8664, magic: 0x20b, imageBase: 0x1_8000_0000, placement: .section),
+            NtdllPatch(arch: .i386Windows, payloadResource: "detour32-preview-20261211", payloadSHA256: "f5f680abec583eb4b70c4ca9ba66aa5676a4252e46226127a5f12c80c837ba6d", caveRVA: 0x6b4e5, payloadRVA: 0x6b4f0, hooks: [NtdllHook(rva: 0x2f07d, stolen: [0x8b,0x45,0x14,0xa8,0x02])], caveSize: 2843, cavePad: 0xcc, machine: 0x14c, magic: 0x10b, imageBase: 0x1000_0000),
+            NtdllPatch(arch: .aarch64Windows, payloadResource: "detour64-preview-20261211", payloadSHA256: "b08e5099b6232262981aa8962f808ca891c4b21bcc00118df6e2eeb0bc5942a2", caveRVA: 0x101db5, payloadRVA: 0x101dc0, hooks: [NtdllHook(rva: 0x487a8, stolen: [0x1f,0x20,0x03,0xd5]), NtdllHook(rva: 0xa80c8, stolen: [0x1f,0x20,0x03,0xd5])], caveSize: 57931, cavePad: 0xcc, machine: 0xaa64, magic: 0x20b, imageBase: 0x1_8000_0000),
+        ],
     ]
 
     static func patches(for build: RunnerBuild) -> [NtdllPatch] {
