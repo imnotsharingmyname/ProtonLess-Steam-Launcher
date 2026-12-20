@@ -40,6 +40,9 @@ let package = Package(
                 .copy("Resources/detour2-fex-41069.bin"),
                 .copy("Resources/detour32-fex-41069.bin"),
                 .copy("Resources/detour64-fex-41069.bin"),
+                .copy("Resources/detour2-preview-20261211.bin"),
+                .copy("Resources/detour32-preview-20261211.bin"),
+                .copy("Resources/detour64-preview-20261211.bin"),
             ],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),

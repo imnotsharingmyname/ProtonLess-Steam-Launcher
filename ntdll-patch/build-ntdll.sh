@@ -42,6 +42,13 @@ FEX41069_PATCHED_X86_64=7548abd874656f6a6455e7fac659020ed755d92f4e1929a33097bbde
 FEX41069_PATCHED_I386=e16b0199db721a08201b1512476b9eff255624d2faf3696fa57ff74b1a54be5c
 FEX41069_PATCHED_AARCH64=7623c0b33350f511b431d39c7ec0c0d4f5def4183acef0eee5d4a5c694898956
 
+PREVIEW20261211_CLEAN_X86_64=a910e61998ae456005117d8201967fb56c4a4623ffaf1953802aab8cdf792d6f
+PREVIEW20261211_CLEAN_I386=a410b950a4c717beb2b27165b616fef044770497677b885c7a76cd9d08b29707
+PREVIEW20261211_CLEAN_AARCH64=391bf63aeda97627849edc9df06e53cd569180370d45985f66ceb57668e5f44d
+PREVIEW20261211_PATCHED_X86_64=fb2b3634a945717d02e2eaad5836ba956f9217c27378879dfe0e1469ddb80297
+PREVIEW20261211_PATCHED_I386=81e681f28bb8296d728e2cb67dee18d09561e03a017c34a9233bf19acd3b211e
+PREVIEW20261211_PATCHED_AARCH64=5cdda18ff91e3f1bdf6037b7bfa0e599c9e1c2b4397ab75cdb58f04725717e18
+
 install=0
 [ "${1:-}" = "--install" ] && install=1
 
@@ -59,6 +66,7 @@ flavor_of() {
         case "$(sha "$cand")" in
             "$FEX_CLEAN_AARCH64")      echo fex; return 0 ;;
             "$FEX41069_CLEAN_AARCH64") echo fex-41069; return 0 ;;
+            "$PREVIEW20261211_CLEAN_AARCH64") echo preview-20261211; return 0 ;;
         esac
     done
     for cand in "$CX_ROOT/lib/wine/x86_64-windows/ntdll.dll.notproton-orig" \
@@ -68,10 +76,11 @@ flavor_of() {
             "$ROSETTA_CLEAN_X86_64")      echo rosetta; return 0 ;;
             "$ROSETTA41069_CLEAN_X86_64") echo rosetta-41069; return 0 ;;
             "$CX26_CLEAN_X86_64")         echo cx26; return 0 ;;
+            "$PREVIEW20261211_CLEAN_X86_64") echo preview-20261211; return 0 ;;
         esac
     done
     die "no ntdll under $CX_ROOT/lib/wine matches a pinned build
-       pass FLAVOR=rosetta, rosetta-41069, cx26, fex or fex-41069 to choose the pins anyway"
+       pass FLAVOR=rosetta, rosetta-41069, cx26, fex, fex-41069 or preview-20261211 to choose the pins anyway"
 }
 
 if [ -z "${FLAVOR:-}" ]; then
@@ -86,14 +95,17 @@ case "$FLAVOR" in
                    BUILD=27.0.0.40921-fex ;;
     fex-41069)     tools="x86_64-w64-mingw32-gcc i686-w64-mingw32-gcc clang ld.lld"
                    BUILD=27.0.0.41069-fex ;;
-    *)             die "unknown flavor $FLAVOR, expected rosetta, rosetta-41069, cx26, fex or fex-41069" ;;
+    preview-20261211) tools="x86_64-w64-mingw32-gcc i686-w64-mingw32-gcc clang ld.lld"
+                      BUILD=27.0.0.41428-fex ;;
+    *)             die "unknown flavor $FLAVOR, expected rosetta, rosetta-41069, cx26, fex, fex-41069 or preview-20261211" ;;
 esac
 
 for t in $tools; do
     command -v "$t" >/dev/null || die "$t not found (brew install mingw-w64 llvm)"
 done
 
-if [ "${FLAVOR%-41069}" = fex ] && [ ! -x "$OBJCOPY" ]; then
+if { [ "$FLAVOR" = fex ] || [ "$FLAVOR" = fex-41069 ] || [ "$FLAVOR" = preview-20261211 ]; } \
+    && [ ! -x "$OBJCOPY" ]; then
     die "$OBJCOPY not found (brew install llvm)"
 fi
 
@@ -171,6 +183,15 @@ case "$FLAVOR" in
             "$FEX41069_CLEAN_I386"    "$FEX41069_PATCHED_I386"
         patch_one aarch64-windows build64.sh fex-41069 detour64-fex-41069.bin \
             "$FEX41069_CLEAN_AARCH64" "$FEX41069_PATCHED_AARCH64"
+        ;;
+    preview-20261211)
+        ARCHES="x86_64-windows i386-windows aarch64-windows"
+        patch_one x86_64-windows  build.sh   preview-20261211 detour2-preview-20261211.bin \
+            "$PREVIEW20261211_CLEAN_X86_64" "$PREVIEW20261211_PATCHED_X86_64"
+        patch_one i386-windows    build32.sh preview-20261211 detour32-preview-20261211.bin \
+            "$PREVIEW20261211_CLEAN_I386" "$PREVIEW20261211_PATCHED_I386"
+        patch_one aarch64-windows build64.sh preview-20261211 detour64-preview-20261211.bin \
+            "$PREVIEW20261211_CLEAN_AARCH64" "$PREVIEW20261211_PATCHED_AARCH64"
         ;;
 esac
 

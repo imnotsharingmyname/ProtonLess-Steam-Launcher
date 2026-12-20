@@ -36,8 +36,8 @@ jobs:
           swift --version
           echo "macOS SDK $(xcrun --sdk macosx --show-sdk-version)"
 
-      - name: Install cross compilers
-        run: brew install mingw-w64 bison flex
+      - name: Install cross compilers and build tools
+        run: brew install mingw-w64 autoconf bison flex
 
       - name: Clone Dobby at the pinned commit
         run: |

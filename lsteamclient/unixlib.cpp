@@ -1,4 +1,4 @@
-/* Stock Wine 11.15 windef.h defines max/min as macros unless NOMINMAX is set, */
+/* Stock Wine 11.23 windef.h defines max/min as macros unless NOMINMAX is set, */
 /*  which breaks the std::max in collapse_path. */
 #define NOMINMAX
 #include "ntstatus.h"
