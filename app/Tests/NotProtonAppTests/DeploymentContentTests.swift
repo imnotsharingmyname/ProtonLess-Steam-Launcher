@@ -7,6 +7,36 @@ import Testing
 struct DeploymentContentTests {
     private let build = DeploymentContent.Build(version: "1.0.1", builtAt: 200)
 
+    @Test("Each runner receives its matching Wine bridge")
+    func runnerBridgeVersion() throws {
+        let root = try scratchDirectory("content-bridge-versions")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let legacy = root.appending(path: "legacy.dll")
+        let current = root.appending(path: "current.dll")
+        let payload = InstallPayload.Located(
+            dylib: current, overlayShim: current, iconmaker: current, appinfo: current,
+            run: current, builtAt: 1, signatures: []
+        )
+        let bridge = BridgePayload.Located(sources: [
+            (source: legacy, bridgePaths: ["legacy/i386-windows/lsteamclient.dll"]),
+            (source: current, bridgePaths: ["i386-windows/lsteamclient.dll"]),
+        ])
+        let older = try #require(SupportedRunners.build(id: "27.0.0.41428"))
+        let newer = try #require(SupportedRunners.build(id: "27.0.0.41531-fex"))
+        let tools = SupportedRunners.tools(for: [older, newer])
+        let files = DeploymentContent.files(
+            payload: payload, bridgePayload: bridge, app: root.appending(path: "Steam.app"),
+            bridge: root.appending(path: "bridge"), signatures: root.appending(path: "signatures"),
+            overlayShim: root.appending(path: "overlay"), iconmaker: root.appending(path: "iconmaker"),
+            appinfo: root.appending(path: "appinfo"), compatTools: root.appending(path: "tools"),
+            tools: tools, runners: root.appending(path: "runners")
+        )
+        let oldFile = try #require(files.first { $0.name == "crossover-\(older.id)/i386-windows/lsteamclient.dll" })
+        let newFile = try #require(files.first { $0.name == "crossover-\(newer.id)/i386-windows/lsteamclient.dll" })
+        #expect(oldFile.source == legacy)
+        #expect(newFile.source == current)
+    }
+
     private func files(in root: URL) throws -> [DeploymentContent.File] {
         let source = root.appending(path: "source")
         let destination = root.appending(path: "installed")

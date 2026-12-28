@@ -32,6 +32,9 @@ struct RunnerBuild: Sendable, Equatable, Identifiable {
 
     var id: String { flavor.map { "\(bundleVersion)-\($0)" } ?? bundleVersion }
 
+    // Older supported runners retain the previously shipped Wine 11 bridge.
+    var bridgeSubdirectory: String { bundleVersion == "27.0.0.41531" ? "" : "legacy/" }
+
     var flavorName: String { flavor?.uppercased() ?? "Rosetta" }
 
     var displayVersion: String { "\(releaseVersion) \(flavorName)" }

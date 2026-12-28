@@ -101,7 +101,7 @@ else
 fi
 
 "$repo/lsteamclient/fetch.sh"
-"$repo/steam-shim/fetch-headers.sh"
+WINE_COMMIT='' "$repo/steam-shim/fetch-headers.sh"
 
 # Whole trees, not just the two Makefile.in files: makedep reads the SOURCES each one
 # lists and fails the entire configure if any of those files is absent.

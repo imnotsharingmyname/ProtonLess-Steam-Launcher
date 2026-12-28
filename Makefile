@@ -64,7 +64,7 @@ TARGET      := $(OUT_DIR)/notproton.dylib
 OBJS := $(patsubst %.c,$(OUT_DIR)/%.o,$(SRCS))
 DEPS := $(OBJS:.o=.d)
 
-.PHONY: all clean rebuild dobby deploy dylib dylib-install sigcheck app-payload app app-zip \
+.PHONY: all clean rebuild dobby deploy dylib dylib-install sigcheck app-payload app app-zip bridge-legacy \
         anchorcheck callscheck sigdb-fixtures webpatch-fixtures peicon-fixtures panel-behavior app-tests \
         tests-list overlay-shim overlay-shim-install overlay-shim-tests \
         overlay-shim-bench iconmaker icon \
@@ -503,17 +503,39 @@ deploy: $(TARGET) dylib-install sigdb-install helpers-install
 WINE_BUILD := scratch/wine-build-dual
 
 WINE_BUILD_ARM64 := scratch/wine-build-arm64
+WINE_LEGACY_SRC := scratch/wine11
+WINE_LEGACY_BUILD := scratch/wine11-build-dual
+WINE_LEGACY_BUILD_ARM64 := scratch/wine11-build-arm64
+WINE_LEGACY_COMMIT := 6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987
 
 BRIDGE_FILES := \
 	$(WINE_BUILD)/programs/steam.exe/x86_64-windows/steam.exe:steam.exe \
 	$(WINE_BUILD)/dlls/lsteamclient/x86_64-windows/lsteamclient.dll:x86_64-windows-lsteamclient.dll \
 	$(WINE_BUILD)/dlls/lsteamclient/lsteamclient.so:x86_64-unix-lsteamclient.so \
-	$(WINE_BUILD)/dlls/lsteamclient/i386-windows/lsteamclient.dll:i386-windows-lsteamclient.dll
+	$(WINE_BUILD)/dlls/lsteamclient/i386-windows/lsteamclient.dll:i386-windows-lsteamclient.dll \
+	$(WINE_LEGACY_BUILD)/programs/steam.exe/x86_64-windows/steam.exe:legacy-steam.exe \
+	$(WINE_LEGACY_BUILD)/dlls/lsteamclient/x86_64-windows/lsteamclient.dll:legacy-x86_64-windows-lsteamclient.dll \
+	$(WINE_LEGACY_BUILD)/dlls/lsteamclient/lsteamclient.so:legacy-x86_64-unix-lsteamclient.so \
+	$(WINE_LEGACY_BUILD)/dlls/lsteamclient/i386-windows/lsteamclient.dll:legacy-i386-windows-lsteamclient.dll
 ifeq ($(ARCH),arm64)
-BRIDGE_FILES += $(WINE_BUILD_ARM64)/dlls/lsteamclient/lsteamclient.so:aarch64-unix-lsteamclient.so
+BRIDGE_FILES += $(WINE_BUILD_ARM64)/dlls/lsteamclient/lsteamclient.so:aarch64-unix-lsteamclient.so \
+	$(WINE_LEGACY_BUILD_ARM64)/dlls/lsteamclient/lsteamclient.so:legacy-aarch64-unix-lsteamclient.so
 endif
 
-bridge:
+bridge-legacy:
+	WINE_ARCHIVE= WINE_SRC="$(CURDIR)/$(WINE_LEGACY_SRC)" WINE_TAG=wine-11.23 \
+		WINE_COMMIT=$(WINE_LEGACY_COMMIT) WINE_BUILD="$(CURDIR)/$(WINE_LEGACY_BUILD)" bridge/setup-wine-tree.sh
+	WINE_BUILD="$(CURDIR)/$(WINE_LEGACY_BUILD)" WINE_SRC_REL=../wine11 lsteamclient/build.sh
+ifeq ($(ARCH),arm64)
+	WINE_ARCHIVE= WINE_SRC="$(CURDIR)/$(WINE_LEGACY_SRC)" WINE_TAG=wine-11.23 \
+		WINE_COMMIT=$(WINE_LEGACY_COMMIT) WINE_BUILD="$(CURDIR)/$(WINE_LEGACY_BUILD_ARM64)" \
+		HOST=aarch64-apple-darwin HOST_CC="clang -arch arm64" HOST_CXX="clang++ -arch arm64" \
+		CONFIGURE_OPTS="--enable-archs=none --without-freetype --without-x" bridge/setup-wine-tree.sh
+	UNIX_ARCH=arm64 WINE_BUILD="$(CURDIR)/$(WINE_LEGACY_BUILD_ARM64)" WINE_SRC_REL=../wine11 lsteamclient/build.sh --unix
+endif
+	WINE_BUILD="$(CURDIR)/$(WINE_LEGACY_BUILD)" WINE_SRC_REL=../wine11 steam-shim/build.sh
+
+bridge: bridge-legacy
 	bridge/setup-wine-tree.sh
 	lsteamclient/build.sh
 ifeq ($(ARCH),arm64)
