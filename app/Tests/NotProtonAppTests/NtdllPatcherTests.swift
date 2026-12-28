@@ -573,6 +573,24 @@ struct NtdllStagingTests {
 @Suite("Pinned patch payloads")
 struct PinnedPatchPayloadTests {
 
+    @Test("December 23 Preview staging reproduces all three pinned hashes")
+    func decemberPreviewStaging() throws {
+        guard let path = ProcessInfo.processInfo.environment["NOTPROTON_TEST_CROSSOVER_ROOT"] else {
+            return
+        }
+        let root = URL(filePath: path)
+        let build = try #require(SupportedRunners.build(id: "27.0.0.41531-fex"))
+        try RunnerInstaller.verifyClone(build: build, root: root)
+        let scratch = try scratchDirectory("preview-20261223-stage")
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let staged = try NtdllPatcher.stage(build: build, runnerRoot: root, bridge: scratch)
+        #expect(Set(staged) == Set(WineArch.allCases))
+        for arch in WineArch.allCases {
+            let file = NtdllPatcher.stagedCopy(of: arch, build: build.id, in: scratch)
+            #expect(Digest.sha256IfPresent(file) == build.patchedNtdll[arch])
+        }
+    }
+
     @Test("Every pinned patch ships a payload that matches its pin")
     func everyPinnedPayloadResolves() throws {
         for (buildID, patches) in NtdllPatcher.byBuild {

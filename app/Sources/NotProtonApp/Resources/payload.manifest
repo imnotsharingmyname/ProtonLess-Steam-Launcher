@@ -18,3 +18,10 @@ valve    legacycompat/SteamService.exe
 valve    legacycompat/iscriptevaluator.exe
 valve    legacycompat/steamclient.dll
 valve    legacycompat/steamclient64.dll
+built    legacy/steam.exe
+built    legacy/lsteamclient.dll
+built    legacy/lsteamclient.so
+built    legacy/i386-windows/lsteamclient.dll
+built    legacy/x86_64-windows/lsteamclient.dll
+built    legacy/x86_64-unix/lsteamclient.so
+built    legacy/aarch64-unix/lsteamclient.so

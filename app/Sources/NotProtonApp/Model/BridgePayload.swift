@@ -31,9 +31,18 @@ enum BridgePayload {
             "i386-windows/lsteamclient.dll",
         ]),
         ]
+        items += [
+            Entry(resource: "legacy-steam.exe", bridgePaths: ["legacy/steam.exe"]),
+            Entry(resource: "legacy-x86_64-windows-lsteamclient.dll", bridgePaths: ["legacy/lsteamclient.dll", "legacy/x86_64-windows/lsteamclient.dll"]),
+            Entry(resource: "legacy-x86_64-unix-lsteamclient.so", bridgePaths: ["legacy/lsteamclient.so", "legacy/x86_64-unix/lsteamclient.so"]),
+            Entry(resource: "legacy-i386-windows-lsteamclient.dll", bridgePaths: ["legacy/i386-windows/lsteamclient.dll"]),
+        ]
         #if arch(arm64)
         items.append(Entry(resource: "aarch64-unix-lsteamclient.so", bridgePaths: [
             "aarch64-unix/lsteamclient.so",
+        ]))
+        items.append(Entry(resource: "legacy-aarch64-unix-lsteamclient.so", bridgePaths: [
+            "legacy/aarch64-unix/lsteamclient.so",
         ]))
         #endif
         return items

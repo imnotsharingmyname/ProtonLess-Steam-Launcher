@@ -42,7 +42,7 @@ enum RunnerPatcher {
     ) throws -> Outcome {
         var outcome = Outcome()
         outcome.ntdll = try installNtdll(build: build, root: root, bridge: bridge)
-        outcome.builtins = try installBuiltins(root: root, bridge: bridge)
+        outcome.builtins = try installBuiltins(root: root, bridge: bridge.appending(path: build.bridgeSubdirectory))
         outcome.loaders = try grantLoaderEntitlement(root: root)
         return outcome
     }
@@ -71,8 +71,12 @@ enum RunnerPatcher {
             }
 
             let staged = Digest.sha256IfPresent(
-                bridge.appending(path: "\(builtin.arch)/\(builtin.name)"))
-            if let staged, staged != installed {
+                bridge.appending(path: "\(build.bridgeSubdirectory)\(builtin.arch)/\(builtin.name)"))
+            guard let staged else {
+                wrong.append("\(build.bridgeSubdirectory)\(builtin.arch)/\(builtin.name) is missing from the bridge")
+                continue
+            }
+            if staged != installed {
                 wrong.append("\(builtin.arch)/\(builtin.name) is out of date")
             }
         }

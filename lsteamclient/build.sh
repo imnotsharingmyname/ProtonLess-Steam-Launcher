@@ -61,10 +61,22 @@ esac
 WINE_SRC_REL=${WINE_SRC_REL:-../wine}
 # The complete tree, unlike $here, which holds only the authored files.
 TREE=${TREE:-$repo/build/lsteamclient}
+install=0
+do_pe=1
+do_unix=1
+for arg in "$@"; do
+	case "$arg" in
+		--install) install=1 ;;
+		--pe) do_unix=0 ;;
+		--unix) do_pe=0 ;;
+		*) echo "==> unknown argument $arg"; exit 1 ;;
+	esac
+done
+
 # The cloned runner, not the user's installed CrossOver. --install writes into this
 # tree, and the installed app has to stay stock: it is the only clean copy on the
 # machine and it is what the clone and the ntdll patcher are both taken from.
-if [ -z "${CX_ROOT:-}" ]; then
+if [ "$install" -eq 1 ] && [ -z "${CX_ROOT:-}" ]; then
 	for clone in "$HOME/Library/Application Support/notproton/runners"/crossover-*/CrossOver; do
 		[ -d "$clone" ] || continue
 		if [ -n "${CX_ROOT:-}" ]; then
@@ -77,17 +89,6 @@ fi
 CX_ROOT=${CX_ROOT:-$HOME/Library/Application Support/notproton/runners/(none set up)}
 BRIDGE_DIR=${BRIDGE_DIR:-$HOME/Library/Application Support/notproton/bridge}
 
-install=0
-do_pe=1
-do_unix=1
-for arg in "$@"; do
-	case "$arg" in
-		--install) install=1 ;;
-		--pe) do_unix=0 ;;
-		--unix) do_pe=0 ;;
-		*) echo "==> unknown argument $arg"; exit 1 ;;
-	esac
-done
 
 "$here/fetch.sh"
 

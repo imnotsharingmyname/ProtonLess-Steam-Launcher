@@ -92,14 +92,21 @@ struct PrefixToolsTests {
     }
 
     @Test("The prefix and the sync backend are set, and the game only variables are not")
-    func setsPrefixAndBackend() {
+    func setsPrefixAndBackend() throws {
         let prefix = samplePrefix()
         let runner = SupportPaths.clonedRoot(forBuild: "27.0.0.40921-fex")
-        let environment = PrefixTools.environment(prefix: prefix, runner: runner)
+        let configDir = try scratchDirectory("prefix-bottle-config")
+        defer { try? FileManager.default.removeItem(at: configDir) }
+        let bottleConfig = configDir.appending(path: "cxbottle.conf")
+        try Data("[EnvironmentVariables]\n\"CX_X86_EMULATOR\" = \"crossarch\"\n\"WINEMSYNC\" = \"1\"\n".utf8)
+            .write(to: bottleConfig)
+        let environment = PrefixTools.environment(
+            prefix: prefix, runner: runner, bottleConfig: bottleConfig)
 
         #expect(environment["WINEPREFIX"] == prefix.pfx.path(percentEncoded: false))
         #expect(environment["WINEPREFIX"]?.hasSuffix("/compatdata/1574480/pfx") == true)
-        #expect(environment["WINEMSYNC"] == PrefixTools.syncBackend(prefix: prefix))
+        #expect(environment["WINEMSYNC"] == "1")
+        #expect(environment["CX_X86_EMULATOR"] == "crossarch")
         // Derived rather than spelled out, because the support directory hangs off the
         // running account's home and a literal here would only ever pass on one machine.
         let runnerBin = runner.appending(path: "bin")
