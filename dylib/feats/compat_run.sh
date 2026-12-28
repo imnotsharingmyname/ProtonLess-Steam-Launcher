@@ -17,6 +17,39 @@ case "$verb" in
     ;;
 esac
 
+# Apply the selected CrossOver bottle's graphics and emulation settings to games.
+# Steam launch options already in the environment take precedence.
+bottle_config="${PROTONLESS_CXBOTTLE_CONFIG:-$(/usr/bin/defaults read io.protonless.steam cxbottleConfigurationPath 2>/dev/null || true)}"
+if [ -n "$bottle_config" ] && [ -r "$bottle_config" ]; then
+  bottle_environment=$(awk '
+    /^[[:space:]]*\[/ {
+      section = tolower($0)
+      gsub(/[[:space:]]/, "", section)
+      active = (section == "[environmentvariables]")
+      next
+    }
+    active && /^[[:space:]]*"[A-Za-z_][A-Za-z0-9_]*"[[:space:]]*=/ {
+      line = $0
+      sub(/^[[:space:]]*"/, "", line)
+      key = line
+      sub(/".*/, "", key)
+      sub(/^[^"]*"[[:space:]]*=[[:space:]]*"/, "", line)
+      sub(/"[[:space:]]*$/, "", line)
+      print key "=" line
+    }
+  ' "$bottle_config")
+  while IFS= read -r assignment; do
+    name=${assignment%%=*}
+    value=${assignment#*=}
+    case "$name" in
+      CX_X86_EMULATOR|CX_GRAPHICS_BACKEND|D3DM_*|DXMT_*|DXVK_*|MTL_*|WINEMSYNC)
+        if ! printenv "$name" >/dev/null 2>&1; then export "$name=$value"; fi ;;
+    esac
+  done <<EOF
+$bottle_environment
+EOF
+fi
+
 np_support="$HOME/Library/Application Support/notproton"
 # cxcompatdb resolves its database through CX_HOME and logs an error for
 # every module loaded without it :(
@@ -1359,7 +1392,7 @@ else
   echo "=== client staged no overlay renderer, overlay disabled ===" >> "$log" 2>&1 || true
 fi
 set -- --args "$shim_exe" "$@"
-for name in $(env | sed -nE 's/^(CX_APPLEGPTK_LIBD3DSHARED_PATH|Steam[A-Za-z0-9]*|(CX_GRAPHICS|D3DM_|DXMT_|DXVK_|MTL_|ROSETTA_)[A-Z0-9_]*)=.*/\1/p'); do
+for name in $(env | sed -nE 's/^(CX_APPLEGPTK_LIBD3DSHARED_PATH|CX_X86_EMULATOR|Steam[A-Za-z0-9]*|(CX_GRAPHICS|D3DM_|DXMT_|DXVK_|MTL_|ROSETTA_)[A-Z0-9_]*)=.*/\1/p'); do
   eval "value=\$$name"
   # shellcheck disable=SC2154 # eval assigns value on the line above
   set -- --env "$name=$value" "$@"

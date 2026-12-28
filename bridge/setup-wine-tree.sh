@@ -7,7 +7,7 @@
 # and the steam.exe shim are built in a wine source tree and staged into the bridge
 # unsigned.
 #
-# The base is stock Wine 11.23, pinned to the upstream release commit below. ntdll
+# The default base is stock Wine 12.0-rc2, pinned to the upstream release commit. ntdll
 # from a different vintage speaks a different server protocol and the shipped loader
 # may refuse to boot it.
 #
@@ -21,13 +21,14 @@ here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/.." && pwd)"
 
 WINE_URL="${WINE_URL:-https://gitlab.winehq.org/wine/wine.git}"
-WINE_TAG="${WINE_TAG:-wine-11.23}"
+WINE_TAG="${WINE_TAG:-wine-12.0-rc2}"
 # A shallow clone of a mutable tag records nothing about what it resolved to, so a
 # tag moved upstream would change what gets built here with no signal.
-WINE_COMMIT="${WINE_COMMIT:-6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987}"
+WINE_COMMIT="${WINE_COMMIT:-a2dbe4e6354dfa797077a08d9674ddd274530a98}"
 WINE_SRC="${WINE_SRC:-$repo/scratch/wine}"
 WINE_ARCHIVE="${WINE_ARCHIVE:-}"
-WINE_ARCHIVE_SHA256="${WINE_ARCHIVE_SHA256:-e8e51bce8889cecb1a9eba65e51bb7d76f592160a656a9d6b1a29a3299128bf9}"
+WINE_ARCHIVE_SHA256="${WINE_ARCHIVE_SHA256:-6035f8d426d64b47afd948351fe08d1de265716d1ed3118d15464f760d9ee918}"
+WINE_ARCHIVE_VERSION="${WINE_ARCHIVE_VERSION:-12.0-rc2}"
 WINE_BUILD="${WINE_BUILD:-$repo/scratch/wine-build-dual}"
 # i386 is built because a 32 bit game needs the i386 PE halves. freetype and X are
 # off because nothing built here uses either.
@@ -69,8 +70,8 @@ if [ -n "$WINE_ARCHIVE" ]; then
         exit 1
     fi
     version="$(sed -n 's/^Wine version //p' "$WINE_SRC/VERSION")"
-    if [ "$version" != "11.23" ]; then
-        echo "==> source archive contains Wine $version, expected 11.23" >&2
+    if [ "$version" != "$WINE_ARCHIVE_VERSION" ]; then
+        echo "==> source archive contains Wine $version, expected $WINE_ARCHIVE_VERSION" >&2
         exit 1
     fi
     echo "==> source tree from hash-pinned CrossOver archive (Wine $version)"

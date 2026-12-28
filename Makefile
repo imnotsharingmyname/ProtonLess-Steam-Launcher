@@ -518,7 +518,8 @@ bridge:
 	lsteamclient/build.sh
 ifeq ($(ARCH),arm64)
 	WINE_BUILD="$(CURDIR)/$(WINE_BUILD_ARM64)" HOST=aarch64-apple-darwin \
-		HOST_CC="clang -arch arm64" HOST_CXX="clang++ -arch arm64" bridge/setup-wine-tree.sh
+		HOST_CC="clang -arch arm64" HOST_CXX="clang++ -arch arm64" \
+		CONFIGURE_OPTS="--enable-archs=none --without-freetype --without-x" bridge/setup-wine-tree.sh
 	UNIX_ARCH=arm64 WINE_BUILD="$(CURDIR)/$(WINE_BUILD_ARM64)" lsteamclient/build.sh --unix
 endif
 	steam-shim/build.sh
