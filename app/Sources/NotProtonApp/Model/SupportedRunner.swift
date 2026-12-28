@@ -68,7 +68,7 @@ enum SupportedRunners {
 
     // First entry is what windows-only games get when Steam has no mapping.
     static let toolPreference = [
-        legacyToolName, "notproton-fex-20261211", "notproton-fex-rosetta-20261211",
+        legacyToolName, "notproton-fex-20261223", "notproton-fex-rosetta-20261223", "notproton-fex-20261211", "notproton-fex-rosetta-20261211",
         "notproton-preview-20261211", "notproton-fex", "notproton-fex-rosetta", "notproton-preview",
         "notproton-fex-41069", "notproton-fex-rosetta-41069", "notproton-preview-41069", "notproton-26.3",
     ]
@@ -76,7 +76,7 @@ enum SupportedRunners {
     static let legacyToolName = "notproton"
 
     // The only builds that can own the 'notproton' tool name.
-    static let legacyHolders = ["27.0.0.41428-fex", "27.0.0.41428", "27.0.0.40921-fex", "27.0.0.40921", "27.0.0.41069-fex", "27.0.0.41069"]
+    static let legacyHolders = ["27.0.0.41531-fex", "27.0.0.41428-fex", "27.0.0.41428", "27.0.0.40921-fex", "27.0.0.40921", "27.0.0.41069-fex", "27.0.0.41069"]
 
     enum LegacyHolder: Equatable, Sendable {
         case build(String)
@@ -241,6 +241,30 @@ enum SupportedRunners {
                            display: "CrossOver Preview 2026 12 11 - FEX"),
                 CompatTool(name: "notproton-fex-rosetta-20261211", flavor: .rosetta,
                            display: "CrossOver Preview 2026 12 11 - Rosetta"),
+            ]
+        ),
+        // Preview 20261223 ships the ARM64 and x86_64 loaders in one bundle. Discovery
+        // identifies it by its x86_64 loader, then the runner exposes both tool flavors.
+        RunnerBuild(
+            bundleVersion: "27.0.0.41531",
+            releaseVersion: "20261223",
+            flavor: "fex",
+            loaderSHA256: "af4ac0690ef3db64015de6c11243d0c7ba8dc5cad526de9e97b4cfaa7ed02010",
+            cleanNtdll: [
+                .x86_64Windows: "653958c986f8e7202880504a263899614a22f2443d17ee420370ff15247fe272",
+                .i386Windows: "583a73b3d3b03feb2b1a6eaf408f3bd17f49a6b0203102ce00e472a6c1bb057d",
+                .aarch64Windows: "3768ab76a2296f2eb62ce857c2ec6251e3bee06829078733fecb7b297b91e23f",
+            ],
+            patchedNtdll: [
+                .x86_64Windows: "65d9f054e3b913bfb5b4da2dc685ee4d4f32d62be3166e45b142e64fb3089d41",
+                .i386Windows: "2d3dfc0b8ebf2b6a645eeaad52caeb29b2c548346e556312a27a85db33e40e7b",
+                .aarch64Windows: "118a0ffa01d3f70b653891286bfe7723b6cbc23d022f91cfc1771ec2c2fffaec",
+            ],
+            tools: [
+                CompatTool(name: "notproton-fex-20261223", flavor: .fex,
+                           display: "CrossOver Preview 2026 12 23 - FEX"),
+                CompatTool(name: "notproton-fex-rosetta-20261223", flavor: .rosetta,
+                           display: "CrossOver Preview 2026 12 23 - Rosetta"),
             ]
         ),
     ]

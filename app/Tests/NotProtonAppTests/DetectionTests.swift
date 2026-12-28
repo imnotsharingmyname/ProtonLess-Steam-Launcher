@@ -86,6 +86,16 @@ struct SupportedRunnerTests {
         #expect(SupportedRunners.build(id: build.id + " ") == nil)
     }
 
+    @Test("The December 23 Preview loader selects its ARM64 and Rosetta tools")
+    func decemberPreview() throws {
+        let hash = "af4ac0690ef3db64015de6c11243d0c7ba8dc5cad526de9e97b4cfaa7ed02010"
+        let build = try #require(SupportedRunners.build(loaderSHA256: hash))
+        #expect(build.id == "27.0.0.41531-fex")
+        #expect(Set(build.cleanNtdll.keys) == Set(WineArch.allCases))
+        #expect(Set(NtdllPatcher.patches(for: build).map(\.arch)) == Set(WineArch.allCases))
+        #expect(build.tools.map(\.flavor) == [.fex, .rosetta])
+    }
+
     private func expectSHA256(_ value: String, _ label: String) {
         #expect(value.count == 64, "\(label) is not a sha256")
         #expect(value.allSatisfy { $0.isHexDigit && !$0.isUppercase }, "\(label) is not lowercase hex")

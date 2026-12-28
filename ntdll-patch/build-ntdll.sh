@@ -48,6 +48,12 @@ PREVIEW20261211_CLEAN_AARCH64=391bf63aeda97627849edc9df06e53cd569180370d45985f66
 PREVIEW20261211_PATCHED_X86_64=fb2b3634a945717d02e2eaad5836ba956f9217c27378879dfe0e1469ddb80297
 PREVIEW20261211_PATCHED_I386=81e681f28bb8296d728e2cb67dee18d09561e03a017c34a9233bf19acd3b211e
 PREVIEW20261211_PATCHED_AARCH64=5cdda18ff91e3f1bdf6037b7bfa0e599c9e1c2b4397ab75cdb58f04725717e18
+PREVIEW20261223_CLEAN_X86_64=653958c986f8e7202880504a263899614a22f2443d17ee420370ff15247fe272
+PREVIEW20261223_CLEAN_I386=583a73b3d3b03feb2b1a6eaf408f3bd17f49a6b0203102ce00e472a6c1bb057d
+PREVIEW20261223_CLEAN_AARCH64=3768ab76a2296f2eb62ce857c2ec6251e3bee06829078733fecb7b297b91e23f
+PREVIEW20261223_PATCHED_X86_64=65d9f054e3b913bfb5b4da2dc685ee4d4f32d62be3166e45b142e64fb3089d41
+PREVIEW20261223_PATCHED_I386=2d3dfc0b8ebf2b6a645eeaad52caeb29b2c548346e556312a27a85db33e40e7b
+PREVIEW20261223_PATCHED_AARCH64=118a0ffa01d3f70b653891286bfe7723b6cbc23d022f91cfc1771ec2c2fffaec
 
 install=0
 [ "${1:-}" = "--install" ] && install=1
@@ -67,6 +73,7 @@ flavor_of() {
             "$FEX_CLEAN_AARCH64")      echo fex; return 0 ;;
             "$FEX41069_CLEAN_AARCH64") echo fex-41069; return 0 ;;
             "$PREVIEW20261211_CLEAN_AARCH64") echo preview-20261211; return 0 ;;
+            "$PREVIEW20261223_CLEAN_AARCH64") echo preview-20261223; return 0 ;;
         esac
     done
     for cand in "$CX_ROOT/lib/wine/x86_64-windows/ntdll.dll.notproton-orig" \
@@ -77,10 +84,11 @@ flavor_of() {
             "$ROSETTA41069_CLEAN_X86_64") echo rosetta-41069; return 0 ;;
             "$CX26_CLEAN_X86_64")         echo cx26; return 0 ;;
             "$PREVIEW20261211_CLEAN_X86_64") echo preview-20261211; return 0 ;;
+            "$PREVIEW20261223_CLEAN_X86_64") echo preview-20261223; return 0 ;;
         esac
     done
     die "no ntdll under $CX_ROOT/lib/wine matches a pinned build
-       pass FLAVOR=rosetta, rosetta-41069, cx26, fex, fex-41069 or preview-20261211 to choose the pins anyway"
+       pass FLAVOR=rosetta, rosetta-41069, cx26, fex, fex-41069, preview-20261211 or preview-20261223 to choose the pins anyway"
 }
 
 if [ -z "${FLAVOR:-}" ]; then
@@ -97,14 +105,16 @@ case "$FLAVOR" in
                    BUILD=27.0.0.41069-fex ;;
     preview-20261211) tools="x86_64-w64-mingw32-gcc i686-w64-mingw32-gcc clang ld.lld"
                       BUILD=27.0.0.41428-fex ;;
-    *)             die "unknown flavor $FLAVOR, expected rosetta, rosetta-41069, cx26, fex, fex-41069 or preview-20261211" ;;
+    preview-20261223) tools="x86_64-w64-mingw32-gcc i686-w64-mingw32-gcc clang ld.lld"
+                      BUILD=27.0.0.41531-fex ;;
+    *)             die "unknown flavor $FLAVOR, expected rosetta, rosetta-41069, cx26, fex, fex-41069, preview-20261211 or preview-20261223" ;;
 esac
 
 for t in $tools; do
     command -v "$t" >/dev/null || die "$t not found (brew install mingw-w64 llvm)"
 done
 
-if { [ "$FLAVOR" = fex ] || [ "$FLAVOR" = fex-41069 ] || [ "$FLAVOR" = preview-20261211 ]; } \
+if { [ "$FLAVOR" = fex ] || [ "$FLAVOR" = fex-41069 ] || [ "$FLAVOR" = preview-20261211 ] || [ "$FLAVOR" = preview-20261223 ]; } \
     && [ ! -x "$OBJCOPY" ]; then
     die "$OBJCOPY not found (brew install llvm)"
 fi
@@ -192,6 +202,15 @@ case "$FLAVOR" in
             "$PREVIEW20261211_CLEAN_I386" "$PREVIEW20261211_PATCHED_I386"
         patch_one aarch64-windows build64.sh preview-20261211 detour64-preview-20261211.bin \
             "$PREVIEW20261211_CLEAN_AARCH64" "$PREVIEW20261211_PATCHED_AARCH64"
+        ;;
+    preview-20261223)
+        ARCHES="x86_64-windows i386-windows aarch64-windows"
+        patch_one x86_64-windows  build.sh   preview-20261223 detour2-preview-20261223.bin \
+            "$PREVIEW20261223_CLEAN_X86_64" "$PREVIEW20261223_PATCHED_X86_64"
+        patch_one i386-windows    build32.sh preview-20261223 detour32-preview-20261223.bin \
+            "$PREVIEW20261223_CLEAN_I386" "$PREVIEW20261223_PATCHED_I386"
+        patch_one aarch64-windows build64.sh preview-20261223 detour64-preview-20261223.bin \
+            "$PREVIEW20261223_CLEAN_AARCH64" "$PREVIEW20261223_PATCHED_AARCH64"
         ;;
 esac
 
