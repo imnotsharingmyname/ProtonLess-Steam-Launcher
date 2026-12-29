@@ -17,6 +17,39 @@ case "$verb" in
     ;;
 esac
 
+# Apply the selected CrossOver bottle's graphics and emulation settings to games.
+# Steam launch options already in the environment take precedence.
+bottle_config="${PROTONLESS_CXBOTTLE_CONFIG:-$(/usr/bin/defaults read io.protonless.steam cxbottleConfigurationPath 2>/dev/null || true)}"
+if [ -n "$bottle_config" ] && [ -r "$bottle_config" ]; then
+  bottle_environment=$(awk '
+    /^[[:space:]]*\[/ {
+      section = tolower($0)
+      gsub(/[[:space:]]/, "", section)
+      active = (section == "[environmentvariables]")
+      next
+    }
+    active && /^[[:space:]]*"[A-Za-z_][A-Za-z0-9_]*"[[:space:]]*=/ {
+      line = $0
+      sub(/^[[:space:]]*"/, "", line)
+      key = line
+      sub(/".*/, "", key)
+      sub(/^[^"]*"[[:space:]]*=[[:space:]]*"/, "", line)
+      sub(/"[[:space:]]*$/, "", line)
+      print key "=" line
+    }
+  ' "$bottle_config")
+  while IFS= read -r assignment; do
+    name=${assignment%%=*}
+    value=${assignment#*=}
+    case "$name" in
+      CX_X86_EMULATOR|CX_GRAPHICS_BACKEND|D3DM_*|DXMT_*|DXVK_*|MTL_*|WINEMSYNC)
+        if ! printenv "$name" >/dev/null 2>&1; then export "$name=$value"; fi ;;
+    esac
+  done <<EOF
+$bottle_environment
+EOF
+fi
+
 np_support="$HOME/Library/Application Support/notproton"
 # cxcompatdb resolves its database through CX_HOME and logs an error for
 # every module loaded without it :(
@@ -918,6 +951,12 @@ if [ -n "$STEAM_COMPAT_DATA_PATH" ]; then
 fi
 
 bridge_src="$np_support/bridge"
+# The Wine 12 bridge is reserved for Preview 20261223. Older runners keep the
+# separately built Wine 11 bridge, including when their prefixes are refreshed.
+built_bridge_subdir="legacy/"
+case "$np_build" in
+  27.0.0.41531-fex|27.0.0.41531|"") built_bridge_subdir="" ;;
+esac
 prefix_steam="$WINEPREFIX/drive_c/Program Files (x86)/Steam"
 verify_runner() {
   if [ ! -d "$bridge_src/wine/$np_build" ]; then
@@ -944,11 +983,11 @@ verify_runner() {
   done
 }
 install_lsteamclient_trigger() {
-  src="$bridge_src/i386-windows/lsteamclient.dll"
+  src="$bridge_src/${built_bridge_subdir}i386-windows/lsteamclient.dll"
   dst="$WINEPREFIX/drive_c/windows/syswow64/lsteamclient.dll"
   [ -f "$src" ] && [ -d "$WINEPREFIX/drive_c/windows/syswow64" ] || return 0
   cmp -s "$src" "$dst" && return 0
-  if place_bridge_file i386-windows/lsteamclient.dll "$dst"; then
+  if place_bridge_file "${built_bridge_subdir}i386-windows/lsteamclient.dll" "$dst"; then
     echo "=== installed syswow64 lsteamclient trigger ===" >> "$log" 2>&1 || true
   else
     echo "=== could not copy i386-windows/lsteamclient.dll to $dst ===" >> "$log" 2>&1 || true
@@ -991,6 +1030,13 @@ install_legacycompat() {
 
 bridge_files="steamclient64.dll steamclient.dll tier0_s64.dll vstdlib_s64.dll"
 bridge_files="$bridge_files lsteamclient.dll lsteamclient.so steam.exe"
+built_bridge_path() {
+  case "$1" in
+    lsteamclient.so) printf '%s%s/%s' "$built_bridge_subdir" "${wine_unix##*/}" "$1" ;;
+    lsteamclient.dll|steam.exe) printf '%s%s' "$built_bridge_subdir" "$1" ;;
+    *) printf '%s' "$1" ;;
+  esac
+}
 # A clone cannot cross drives, so a prefix on another drive clones from a copy of the
 # bridge kept beside that drive's templates.
 bridge_origin() {
@@ -1023,10 +1069,8 @@ if [ -d "$bridge_src" ] && [ -n "$WINEPREFIX" ]; then
   fi
   bridge_matches=1
   for f in $bridge_files; do
-    src="$bridge_src/$f"
-    if [ "$f" = lsteamclient.so ]; then
-      src="$bridge_src/${wine_unix##*/}/$f"
-    fi
+    rel=$(built_bridge_path "$f")
+    src="$bridge_src/$rel"
     if ! cmp -s "$src" "$prefix_steam/$f"; then
       bridge_matches=0
       break
@@ -1037,13 +1081,11 @@ if [ -d "$bridge_src" ] && [ -n "$WINEPREFIX" ]; then
   else
     unstaged=0
     for f in $bridge_files; do
-      rel="$f"
-      if [ "$f" = lsteamclient.so ]; then
-        rel="${wine_unix##*/}/$f"
-      fi
+      rel=$(built_bridge_path "$f")
       src="$bridge_src/$rel"
       if [ ! -f "$src" ]; then
-        echo "=== bridge missing $f ===" >> "$log" 2>&1 || true
+        echo "=== bridge missing $rel ===" >> "$log" 2>&1 || true
+        case "$f" in lsteamclient.dll|lsteamclient.so|steam.exe) unstaged=1 ;; esac
         continue
       fi
       cmp -s "$src" "$prefix_steam/$f" && continue
@@ -1359,7 +1401,7 @@ else
   echo "=== client staged no overlay renderer, overlay disabled ===" >> "$log" 2>&1 || true
 fi
 set -- --args "$shim_exe" "$@"
-for name in $(env | sed -nE 's/^(CX_APPLEGPTK_LIBD3DSHARED_PATH|Steam[A-Za-z0-9]*|(CX_GRAPHICS|D3DM_|DXMT_|DXVK_|MTL_|ROSETTA_)[A-Z0-9_]*)=.*/\1/p'); do
+for name in $(env | sed -nE 's/^(CX_APPLEGPTK_LIBD3DSHARED_PATH|CX_X86_EMULATOR|Steam[A-Za-z0-9]*|(CX_GRAPHICS|D3DM_|DXMT_|DXVK_|MTL_|ROSETTA_)[A-Z0-9_]*)=.*/\1/p'); do
   eval "value=\$$name"
   # shellcheck disable=SC2154 # eval assigns value on the line above
   set -- --env "$name=$value" "$@"

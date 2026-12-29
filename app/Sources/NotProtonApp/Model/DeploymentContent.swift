@@ -131,9 +131,11 @@ enum DeploymentContent {
         }
         for build in Set(tools.map(\.build)).sorted() {
             let root = SupportPaths.clonedRoot(forBuild: build, runners: runners)
+            let subdirectory = SupportedRunners.build(id: build)?.bridgeSubdirectory ?? ""
             for builtin in RunnerPatcher.builtins(in: root) {
                 let path = "\(builtin.arch)/\(builtin.name)"
-                if let entry = bridgePayload.sources.first(where: { $0.bridgePaths.contains(path) }) {
+                let bridgePath = "\(subdirectory)\(path)"
+                if let entry = bridgePayload.sources.first(where: { $0.bridgePaths.contains(bridgePath) }) {
                     files.append(File(source: entry.source, destination: root.appending(path: "lib/wine/\(path)"),
                                       name: "crossover-\(build)/\(path)"))
                 }

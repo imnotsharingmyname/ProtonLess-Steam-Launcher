@@ -6,6 +6,31 @@ import Testing
 @Suite("Runner patching")
 struct RunnerPatcherTests {
 
+    @Test("An older runner cannot verify against a Wine 12 bridge")
+    func missingLegacyBridgeIsReported() throws {
+        let work = try scratchDirectory("runner-bridge-isolation")
+        defer { try? FileManager.default.removeItem(at: work) }
+        let root = work.appending(path: "runner")
+        let bridge = work.appending(path: "bridge")
+        let build = RunnerBuild(
+            bundleVersion: "27.0.0.41428", releaseVersion: "20261211", flavor: nil,
+            loaderSHA256: "", cleanNtdll: [:], patchedNtdll: [:]
+        )
+        for builtin in RunnerPatcher.builtins(in: root) {
+            let relative = "\(builtin.arch)/\(builtin.name)"
+            let installed = root.appending(path: "lib/wine/\(relative)")
+            let modern = bridge.appending(path: relative)
+            for file in [installed, modern] {
+                try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try Data("same bytes".utf8).write(to: file)
+            }
+        }
+
+        let problems = RunnerPatcher.verify(build: build, root: root, bridge: bridge)
+        #expect(problems.count == RunnerPatcher.builtins(in: root).count)
+        #expect(problems.allSatisfy { $0.contains("legacy/") && $0.contains("missing from the bridge") })
+    }
+
     // Only real CrossOver bytes can answer whether a repair works, since no tree a test builds
     // meets the pinned hashes. An APFS clone costs a second and leaves the real one alone.
     private static func healthyClone() throws -> (root: URL, build: RunnerBuild)? {

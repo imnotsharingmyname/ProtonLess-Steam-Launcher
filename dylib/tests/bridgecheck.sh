@@ -42,11 +42,12 @@ prefix="$work/pfx"
 steam="$prefix/drive_c/Program Files (x86)/Steam"
 compat=""
 cross=""
+built_bridge_subdir=""
 
 stage() {
 	: > "$work/log"
 	env bridge_src="$work/bridge" WINEPREFIX="$prefix" prefix_steam="$steam" \
-		log="$work/log" body="$body" wine_unix="$wine_unix" \
+		log="$work/log" body="$body" wine_unix="$wine_unix" built_bridge_subdir="$built_bridge_subdir" \
 		STEAM_COMPAT_DATA_PATH="$compat" cross="$cross" \
 		sh -ec 'eval "$body"; echo reached' > "$work/out" 2>&1 || true
 }
@@ -55,6 +56,24 @@ staged() {
 	for f in $files; do cmp -s "$work/bridge/$f" "$steam/$f" && n=$((n + 1)); done
 	echo "$n"
 }
+
+echo "== older runners use only their matching bridge"
+mkdir -p "$work/bridge/legacy/aarch64-unix"
+printf 'legacy steam\n' > "$work/bridge/legacy/steam.exe"
+printf 'legacy client\n' > "$work/bridge/legacy/lsteamclient.dll"
+printf 'legacy unix\n' > "$work/bridge/legacy/aarch64-unix/lsteamclient.so"
+built_bridge_subdir="legacy/"
+stage
+is "legacy launch goes on" reached "$(cat "$work/out")"
+is "legacy steam is selected" "legacy steam" "$(cat "$steam/steam.exe")"
+is "legacy Windows client is selected" "legacy client" "$(cat "$steam/lsteamclient.dll")"
+is "legacy Unix client is selected" "legacy unix" "$(cat "$steam/lsteamclient.so")"
+rm "$work/bridge/legacy/steam.exe"
+stage
+is "missing legacy steam stops the launch" "" "$(cat "$work/out")"
+logged "missing legacy component is identified" "=== bridge missing legacy/steam.exe ==="
+built_bridge_subdir=""
+rm -rf "$prefix"
 
 echo "== a fresh prefix gets the whole bridge"
 stage
@@ -106,11 +125,11 @@ is "the launch goes on" reached "$(cat "$work/out")"
 unlogged "the old copy is not taken as current" "=== bridge already staged ==="
 is "every file matches the bridge" 6 "$(staged)"
 
-echo "== a bridge missing a file still stages the rest"
+echo "== a bridge missing a required built file stops the launch"
 rm -rf "$prefix"
 rm "$work/bridge/steam.exe"
 stage
-is "the launch goes on" reached "$(cat "$work/out")"
+is "the launch stops" "" "$(cat "$work/out")"
 logged "the missing file is logged" "=== bridge missing steam.exe ==="
 is "the other files are copied" 5 "$(staged)"
 printf 'bridge steam.exe\n' > "$work/bridge/steam.exe"

@@ -3,6 +3,7 @@
 import AppKit
 import Foundation
 import Observation
+import UniformTypeIdentifiers
 
 @MainActor
 @Observable
@@ -13,6 +14,8 @@ final class PrefixesModel {
     private(set) var isLoading = false
     private(set) var records: [String: PrefixBuildRecord] = [:]
     private(set) var tools: [InstalledTool] = []
+    private(set) var emulation = BottleConfiguration.emulation()
+    private(set) var bottleConfigURL = BottleConfiguration.url
 
     private(set) var stale: Set<String> = []
 
@@ -198,6 +201,41 @@ final class PrefixesModel {
     func forgetOutcome() {
         report = nil
         outcome = nil
+    }
+
+    func setEmulation(_ value: BottleEmulation) {
+        do {
+            try BottleConfiguration.setEmulation(value)
+            emulation = value
+            report = nil
+            outcome = "Bottle emulation set to \(value.title)."
+        } catch {
+            report = FailureReport([error])
+        }
+    }
+
+    func chooseBottleConfig() {
+        let panel = NSOpenPanel()
+        panel.title = "Choose CrossOver Bottle Settings"
+        panel.message = "Select the cxbottle.conf that contains the bottle's environment variables."
+        panel.prompt = "Use Settings"
+        panel.nameFieldStringValue = "cxbottle.conf"
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.allowedContentTypes = [UTType(filenameExtension: "conf") ?? .plainText]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard url.lastPathComponent == "cxbottle.conf" else {
+            report = FailureReport([StepFailure(
+                step: "Choose bottle settings", detail: "Select a file named cxbottle.conf."
+            )])
+            return
+        }
+        BottleConfiguration.select(url)
+        bottleConfigURL = url
+        emulation = BottleConfiguration.emulation(at: url)
+        report = nil
+        outcome = "Using bottle settings at \(url.path(percentEncoded: false))."
     }
 
     func deleteBackups(_ targets: [PrefixBackup]) async {

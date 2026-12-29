@@ -238,7 +238,8 @@ struct StatusView: View {
             Text(
                 "Steam is restored to its unmodified state and ProtonLess Steam is removed, including "
                     + "the compatibility tool that lives inside the Steam folder. Windows games "
-                    + "and Steam Play prefixes are not removed."
+                    + "and Steam Play prefixes are not removed. If the data location is a symbolic "
+                    + "link, the linked data folder is kept."
             )
         }
         .confirmationDialog(
@@ -351,6 +352,16 @@ struct StatusView: View {
                         .disabled(!status.isIdle)
                         .help("Add a copy of CrossOver from another folder.")
                 }
+            }
+
+            Section("Storage") {
+                StatusRow(
+                    title: "ProtonLess Steam data",
+                    value: SupportPaths.support.resolvingSymlinksInPath().path(percentEncoded: false),
+                    action: StatusAction(label: "Change…", isEnabled: status.isIdle) {
+                        Task { await status.chooseStorageLocation() }
+                    }
+                )
             }
 
             componentsSection(snapshot.payload)

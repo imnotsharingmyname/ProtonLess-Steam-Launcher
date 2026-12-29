@@ -40,6 +40,13 @@ This isn't just a new colour scheme. It's an entirely different launcher experie
 
 ### ⚙️ Advanced Setup Center
 
+The **Storage** section lets you choose where ProtonLess Steam keeps its support data.
+Select a parent folder and the app creates a `notproton` folder inside it. Quit Steam
+and any games or Wine tools before moving. The app copies and verifies the data, then
+keeps a symbolic link at the usual support path so Steam and existing tools can find it.
+Keep the selected drive connected while using ProtonLess Steam. When moving from an
+existing symbolic link, the previous target is retained for the user to review.
+
 - Detailed compatibility diagnostics.
 - CrossOver installation and licence-status detection, including official trial status.
 - Steam repair and maintenance tools.

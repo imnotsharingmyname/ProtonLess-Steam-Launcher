@@ -32,6 +32,9 @@ struct RunnerBuild: Sendable, Equatable, Identifiable {
 
     var id: String { flavor.map { "\(bundleVersion)-\($0)" } ?? bundleVersion }
 
+    // Older supported runners retain the previously shipped Wine 11 bridge.
+    var bridgeSubdirectory: String { bundleVersion == "27.0.0.41531" ? "" : "legacy/" }
+
     var flavorName: String { flavor?.uppercased() ?? "Rosetta" }
 
     var displayVersion: String { "\(releaseVersion) \(flavorName)" }
@@ -68,14 +71,15 @@ enum SupportedRunners {
 
     // First entry is what windows-only games get when Steam has no mapping.
     static let toolPreference = [
-        legacyToolName, "notproton-fex", "notproton-fex-rosetta", "notproton-preview",
+        legacyToolName, "notproton-fex-20261223", "notproton-fex-rosetta-20261223", "notproton-fex-20261211", "notproton-fex-rosetta-20261211",
+        "notproton-preview-20261211", "notproton-fex", "notproton-fex-rosetta", "notproton-preview",
         "notproton-fex-41069", "notproton-fex-rosetta-41069", "notproton-preview-41069", "notproton-26.3",
     ]
 
     static let legacyToolName = "notproton"
 
     // The only builds that can own the 'notproton' tool name.
-    static let legacyHolders = ["27.0.0.40921-fex", "27.0.0.40921", "27.0.0.41069-fex", "27.0.0.41069"]
+    static let legacyHolders = ["27.0.0.41531-fex", "27.0.0.41428-fex", "27.0.0.41428", "27.0.0.40921-fex", "27.0.0.40921", "27.0.0.41069-fex", "27.0.0.41069"]
 
     enum LegacyHolder: Equatable, Sendable {
         case build(String)
@@ -200,6 +204,70 @@ enum SupportedRunners {
             tools: [
                 CompatTool(name: "notproton-fex-41069", flavor: .fex, display: "CrossOver 2026 10 06-ARM64 - FEX"),
                 CompatTool(name: "notproton-fex-rosetta-41069", flavor: .rosetta, display: "CrossOver 2026 10 06-ARM64 - Rosetta"),
+            ]
+        ),
+        RunnerBuild(
+            bundleVersion: "27.0.0.41428",
+            releaseVersion: "20261211",
+            flavor: nil,
+            loaderSHA256: "520b00c01ff4a4f2f6dcda38da0336b1f29e004c4333c82dc90fffd67a799f97",
+            cleanNtdll: [
+                .x86_64Windows: "a910e61998ae456005117d8201967fb56c4a4623ffaf1953802aab8cdf792d6f",
+                .i386Windows: "a410b950a4c717beb2b27165b616fef044770497677b885c7a76cd9d08b29707",
+            ],
+            patchedNtdll: [
+                .x86_64Windows: "fb2b3634a945717d02e2eaad5836ba956f9217c27378879dfe0e1469ddb80297",
+                .i386Windows: "81e681f28bb8296d728e2cb67dee18d09561e03a017c34a9233bf19acd3b211e",
+            ],
+            tools: [
+                CompatTool(name: "notproton-preview-20261211", flavor: .rosetta,
+                           display: "CrossOver Preview 2026 12 11 - Rosetta"),
+            ]
+        ),
+        RunnerBuild(
+            bundleVersion: "27.0.0.41428",
+            releaseVersion: "20261211",
+            flavor: "fex",
+            loaderSHA256: "ae33da5eada552f7da899fa05050bfbcd2b766bfdd51f15704fed6e972b0bb80",
+            cleanNtdll: [
+                .x86_64Windows: "a910e61998ae456005117d8201967fb56c4a4623ffaf1953802aab8cdf792d6f",
+                .i386Windows: "a410b950a4c717beb2b27165b616fef044770497677b885c7a76cd9d08b29707",
+                .aarch64Windows: "391bf63aeda97627849edc9df06e53cd569180370d45985f66ceb57668e5f44d",
+            ],
+            patchedNtdll: [
+                .x86_64Windows: "fb2b3634a945717d02e2eaad5836ba956f9217c27378879dfe0e1469ddb80297",
+                .i386Windows: "81e681f28bb8296d728e2cb67dee18d09561e03a017c34a9233bf19acd3b211e",
+                .aarch64Windows: "5cdda18ff91e3f1bdf6037b7bfa0e599c9e1c2b4397ab75cdb58f04725717e18",
+            ],
+            tools: [
+                CompatTool(name: "notproton-fex-20261211", flavor: .fex,
+                           display: "CrossOver Preview 2026 12 11 - FEX"),
+                CompatTool(name: "notproton-fex-rosetta-20261211", flavor: .rosetta,
+                           display: "CrossOver Preview 2026 12 11 - Rosetta"),
+            ]
+        ),
+        // Preview 20261223 ships the ARM64 and x86_64 loaders in one bundle. Discovery
+        // identifies it by its x86_64 loader, then the runner exposes both tool flavors.
+        RunnerBuild(
+            bundleVersion: "27.0.0.41531",
+            releaseVersion: "20261223",
+            flavor: "fex",
+            loaderSHA256: "af4ac0690ef3db64015de6c11243d0c7ba8dc5cad526de9e97b4cfaa7ed02010",
+            cleanNtdll: [
+                .x86_64Windows: "653958c986f8e7202880504a263899614a22f2443d17ee420370ff15247fe272",
+                .i386Windows: "583a73b3d3b03feb2b1a6eaf408f3bd17f49a6b0203102ce00e472a6c1bb057d",
+                .aarch64Windows: "3768ab76a2296f2eb62ce857c2ec6251e3bee06829078733fecb7b297b91e23f",
+            ],
+            patchedNtdll: [
+                .x86_64Windows: "65d9f054e3b913bfb5b4da2dc685ee4d4f32d62be3166e45b142e64fb3089d41",
+                .i386Windows: "2d3dfc0b8ebf2b6a645eeaad52caeb29b2c548346e556312a27a85db33e40e7b",
+                .aarch64Windows: "118a0ffa01d3f70b653891286bfe7723b6cbc23d022f91cfc1771ec2c2fffaec",
+            ],
+            tools: [
+                CompatTool(name: "notproton-fex-20261223", flavor: .fex,
+                           display: "CrossOver Preview 2026 12 23 - FEX"),
+                CompatTool(name: "notproton-fex-rosetta-20261223", flavor: .rosetta,
+                           display: "CrossOver Preview 2026 12 23 - Rosetta"),
             ]
         ),
     ]

@@ -252,6 +252,28 @@ final class SystemStatus {
         }
     }
 
+    func chooseStorageLocation() async {
+        guard isIdle else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.canCreateDirectories = true
+        panel.prompt = "Move Here"
+        panel.message = "Choose a folder for ProtonLess Steam data. A notproton folder will be created inside it."
+        guard panel.runModal() == .OK, let parent = panel.url else { return }
+        await perform(from: "Moving ProtonLess Steam data") { _ in
+            let result = try await Task.detached(priority: .userInitiated) {
+                try StorageLocation.move(into: parent)
+            }.value
+            var message = "Data moved to \(result.destination.path(percentEncoded: false))."
+            if let retained = result.retainedSource {
+                message += " The previous copy remains at \(retained.path(percentEncoded: false))."
+            }
+            return message
+        }
+    }
+
     func addCrossOver() async {
         let panel = NSOpenPanel()
         panel.canChooseFiles = true
